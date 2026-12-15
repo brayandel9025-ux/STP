@@ -50,8 +50,8 @@ function ui() {
 function render() {
   const c = cfg(), cl = cols(c), showN = c.m === 'S' && c.n !== 'NA';
   const res = !!(om || fits);
-  const head = ['N°', ...cl, 'Picas desde el centro', ...(showN ? ['n'] : []), c.u === 'OHM' ? 'R (Ω)' : 'Lectura (Ω·m)', 'ρ (Ω·m)', ...(res ? ['Curva', 'Error'] : []), ''];
-  $('tabla').tHead.innerHTML = '<tr>' + head.map(h => `<th>${esc(h)}</th>`).join('') + '</tr>';
+  const head = [['N°', 'c-num'], ...cl.map(h => [h, '']), ['Picas desde el centro (m)', 'c-ubic'], ...(showN ? [['n', '']] : []), [c.u === 'OHM' ? 'R (Ω)' : 'ρ medida (Ω·m)', ''], ['ρ (Ω·m)', ''], ...(res ? [['Curva', 'c-res'], ['Error', 'c-res']] : []), ['', '']];
+  $('tabla').tHead.innerHTML = '<tr>' + head.map(([h, k]) => `<th${k ? ` class="${k}"` : ''}>${esc(h)}</th>`).join('') + '</tr>';
   const f = fits && fits[sel];
   $('tabla').tBodies[0].innerHTML = rows.map((r, i) => {
     let g, rho, rTxt = '—', bad = '', nTxt = ['—', '—'];
@@ -61,9 +61,10 @@ function render() {
     const mod = j < 0 ? NaN : om ? om.model[j] : f ? f.model[j] : NaN, er = isFinite(mod) && isFinite(rho) ? 100 * (mod / rho - 1) : NaN;
     const lv = hasLect(r) ? String(r.lect).replace('.', ',') : '';
     const L = h => ` data-l="${esc(h)}"`;
-    return `<tr${hasLect(r) ? '' : ' class="pend"'}><td class="c-num"${L('N°')}>${i + 1}${r.nota ? ` <span class="small" style="color:var(--acc)">${esc(r.nota)}</span>` : ''}</td><td${L(cl[0])}>${fmt(r.d1, 4)}</td>${cl.length > 1 ? `<td${L(cl[1])}>${fmt(r.d2, 4)}</td>` : ''}<td class="small c-ubic"${L('Picas desde el centro (m)')}>${ubic}</td>${showN ? `<td${L('n')}>${nTxt[0]}</td>` : ''}<td class="c-lec"${L(c.u === 'OHM' ? 'R (Ω)' : 'Lectura (Ω·m)')}><input class="lect" data-i="${i}" inputmode="decimal" value="${esc(lv)}" placeholder="anotar" aria-label="Lectura de la medición ${i + 1}"></td><td${L('ρ (Ω·m)')}><b>${bad ? '<span style="color:var(--acc);white-space:normal">' + bad + '</span>' : rTxt}</b></td>${res ? `<td${L('Curva')}>${fmt(mod, 4)}</td><td${L('Error')}>${isFinite(er) ? (er > 0 ? '+' : '') + fmt(er, 2) + ' %' : '—'}</td>` : ''}<td class="del"><button type="button" data-i="${i}" aria-label="Eliminar medición ${i + 1}">✕</button></td></tr>`;
+    return `<tr${hasLect(r) ? '' : ' class="pend"'}><td class="c-num"${L('N°')}>${i + 1}${r.nota ? `<span title="${esc(r.nota)}" style="color:var(--acc)">*</span>` : ''}</td><td${L(cl[0])}>${fmt(r.d1, 4)}</td>${cl.length > 1 ? `<td${L(cl[1])}>${fmt(r.d2, 4)}</td>` : ''}<td class="c-ubic">${ubic}</td>${showN ? `<td${L('n')}>${nTxt[0]}</td>` : ''}<td class="c-lec"${L(c.u === 'OHM' ? 'R (Ω)' : 'Lectura (Ω·m)')}><input class="lect" data-i="${i}" inputmode="decimal" value="${esc(lv)}" placeholder="anotar" aria-label="Lectura de la medición ${i + 1}"></td><td${L('ρ (Ω·m)')}><b>${bad ? '<span style="color:var(--acc);white-space:normal">' + bad + '</span>' : rTxt}</b></td>${res ? `<td class="c-res">${fmt(mod, 4)}</td><td class="c-res">${isFinite(er) ? (er > 0 ? '+' : '') + fmt(er, 2) + ' %' : '—'}</td>` : ''}<td class="del"><button type="button" data-i="${i}" aria-label="Eliminar medición ${i + 1}">✕</button></td></tr>`;
   }).join('');
   $('vacio').hidden = rows.length > 0;
+  $('leyenda-tabla').hidden = !rows.some(r => r.nota);
   if (schemaRow >= rows.length) schemaRow = -1;
   if (typeof drawSchema === 'function') drawSchema();
   if (typeof estadoSondeo === 'function') estadoSondeo();
