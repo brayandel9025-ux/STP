@@ -3,6 +3,9 @@ const $ = id => document.getElementById(id);
 // formato numérico con coma decimal (Chile)
 const fmt = (v, d = 3) => { if (!isFinite(v)) return '—'; const a = Math.abs(v); let s = a >= 10 ** d ? v.toFixed(0) : a >= 100 && d < 3 ? v.toFixed(0) : v.toPrecision(d); if (s.includes('.') && !s.includes('e')) s = s.replace(/0+$/, '').replace(/\.$/, ''); return s.replace('.', ','); };
 const num = s => { const t = String(s).trim().replace(/\s/g, '').replace(',', '.'); if (t === '') return NaN; return Number(t); };
+// Fórmulas en notación matemática con KaTeX (si no carga, se muestra el texto lineal)
+const kd = v => fmt(v, 4).replace(',', '{,}'); // número con coma decimal para TeX
+const tex = (t, plain, display) => { try { if (window.katex) return katex.renderToString(t, { throwOnError: true, displayMode: !!display, output: 'html' }); } catch (e) {} return esc(plain || t); };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const TOL_TURN = 5; // % mínimo entre extremos para contar un cambio de sentido
 const N_STD = [0.1, 0.2, 0.3, 0.5, 0.7, 1, 2, 3, 5, 10, 15, 25]; // números de curva n = E2/E1 de la hoja patrón de 3 capas
@@ -39,10 +42,13 @@ function ui() {
   $('la2').hidden = cl.length < 2; if (cl[1]) $('lab2').textContent = cl[1];
   $('in2').required = cl.length > 1;
   $('lab3').textContent = ul;
-  $('formula').textContent = c.u === 'OHMM' ? 'Las lecturas ya están en Ω·m: se usan directamente como resistividad aparente.'
-    : c.m === 'W' ? (c.b > 0 ? 'ρ = 4πaR / (1 + 2a/√(a²+4b²) − a/√(a²+b²))  (IEEE 81-2025, ec. 2)' : 'ρ = 2·π·a·R  (IEEE 81-2025, ec. 1; si las varillas se entierran más de 0,1·a, ingresa b y se usa la ec. 2)')
-    : c.n === 'LA' ? 'n = (2L − a)/(2a)   ·   ρ = π·R·a·n·(n+1)   (equivale a ρ = π·c·(c+d)·R/d de IEEE 81-2025, ec. 3, con c = n·a y d = a)'
-    : c.n === 'NA' ? 'ρ = π·R·a·n·(n+1)   (a = MN; distancia corriente–potencial = n·a)' : 'ρ = π·(L² − l²)·R / (2l)   (L = AB/2, l = MN/2)';
+  const F = c.u === 'OHMM' ? null
+    : c.m === 'W' ? (c.b > 0 ? ['\\rho=\\dfrac{4\\pi\\,a\\,R}{1+\\dfrac{2a}{\\sqrt{a^2+4b^2}}-\\dfrac{a}{\\sqrt{a^2+b^2}}}', 'ρ = 4πaR / (1 + 2a/√(a²+4b²) − a/√(a²+b²))', 'IEEE 81-2025, ec. 2 (picas enterradas a una profundidad b).']
+                              : ['\\rho=2\\pi\\,a\\,R', 'ρ = 2·π·a·R', 'IEEE 81-2025, ec. 1. Si las picas se entierran más de 0,1·a, ingresa b en «Más opciones».'])
+    : c.n === 'LA' ? ['n=\\dfrac{2L-a}{2a}\\qquad \\rho=\\pi\\,R\\,a\\,n\\,(n+1)', 'n = (2L − a)/(2a) · ρ = π·R·a·n·(n+1)', 'Equivale a la ec. 3 de IEEE 81-2025, ρ = πc(c+d)R/d, con c = n·a y d = a.']
+    : c.n === 'NA' ? ['\\rho=\\pi\\,R\\,a\\,n\\,(n+1)', 'ρ = π·R·a·n·(n+1)', 'a = MN; distancia corriente–potencial = n·a.']
+    : ['\\rho=\\dfrac{\\pi\\,(L^2-l^2)\\,R}{2\\,l}', 'ρ = π·(L² − l²)·R / (2l)', 'L = AB/2, l = MN/2.'];
+  $('formula').innerHTML = F ? `<span class="fx">${tex(F[0], F[1], true)}</span><span class="small">${esc(F[2])}</span>` : '<span class="small">Las lecturas ya están en Ω·m: se usan directamente como resistividad aparente.</span>';
   $('pegar-ayuda').textContent = 'Columnas: ' + cl.join(' · ') + ' · ' + ul + '. Separadas por tabulación (copiado de Excel), punto y coma o espacios. Se acepta coma decimal.';
   render();
 }
@@ -147,7 +153,7 @@ let lastCfg = null;
 const cfgKey = () => { const c = cfg(); return c.m + (c.m === 'S' ? c.n : '') + c.u; };
 ['metodo', 'notacion', 'unidad', 'prof', 'tabla-om'].forEach(id => $(id).addEventListener('change', () => {
   const key = cfgKey();
-  if (rows.length && lastCfg !== key) { rows = []; msg('Cambiaste el método, las columnas o la unidad: la tabla se vació para no mezclar mediciones.', 'info'); }
+  if (rows.length && lastCfg !== key) { rows = []; planCola = []; msg('Cambiaste el método, las columnas o la unidad: la tabla se vació para no mezclar mediciones.', 'info'); }
   lastCfg = key; invalidate(); ui(); planSafe();
 }));
 
@@ -160,6 +166,8 @@ const cfgKey = () => { const c = cfg(); return c.m + (c.m === 'S' ? c.n : '') + 
 const W_SEQ = [0.5, 1, 2, 3, 5, 7, 10, 15, 20, 30, 50, 75, 100, 150, 200]; // ejemplo de 7.4.6
 const S_SEQ = [0.6, 0.8, 1, 1.3, 1.6, 2, 2.5, 3, 4, 5, 6, 8, 10, 13, 16, 20, 25, 30, 40, 50, 60, 80, 100, 130, 160, 200, 250, 300];
 const MN_STAGES = [1, 4, 10, 20, 40];
+const PRIMERAS = 12; // mediciones que se muestran al cargar el plan
+let planCola = []; // distancias del plan que aún no están en la tabla
 const ALA_RIC = 100; // m, ala de medición del RIC N°06 (Anexo 6.6)
 const upTo = (seq, max) => { const i = seq.findIndex(v => v >= max); return i < 0 ? seq.slice() : seq.slice(0, i + 1); };
 function ricTxt(ala) {
@@ -206,21 +214,44 @@ $('plan-cargar').addEventListener('click', () => {
   try {
     if (rows.some(hasLect)) throw new Error('La tabla ya tiene mediciones. Usa «Borrar todo» antes de cargar un plan nuevo.');
     const p = planRows(c);
-    rows = c.m === 'W' ? p.map(r => ({ d1: r.a, lect: null }))
+    const all = c.m === 'W' ? p.map(r => ({ d1: r.a, lect: null }))
       : p.map(r => c.n === 'LA' ? { d1: r.L, d2: r.d, lect: null, nota: r.nota } : c.n === 'NA' ? { d1: (r.L - r.d / 2) / r.d, d2: r.d, lect: null, nota: r.nota } : { d1: r.L, d2: r.d / 2, lect: null, nota: r.nota });
+    rows = all.slice(0, PRIMERAS); planCola = all.slice(PRIMERAS); // se muestran las primeras 12; el resto se agrega con «+»
     invalidate(); render();
-    msg('Distancias cargadas: anota cada lectura en la columna amarilla a medida que mides.', 'info');
+    msg('Distancias cargadas: anota cada lectura a medida que mides. Con «+» agregas las siguientes.', 'info');
     const firstIn = $('tabla').querySelector('input.lect'); if (firstIn) firstIn.focus();
   } catch (e) { msg(e.message, 'err'); }
+});
+$('b-mas').addEventListener('click', () => {
+  const c = cfg();
+  if (planCola.length) rows.push(planCola.shift());
+  else { // plan terminado: se agrega la siguiente distancia de la misma progresión
+    const last = rows[rows.length - 1];
+    if (!last) { msg('Primero carga las distancias del paso 2.', 'err'); return; }
+    const seq = c.m === 'W' ? W_SEQ : S_SEQ, nx = seq.find(v => v > last.d1 * 1.0001);
+    if (c.m === 'S' && c.n === 'NA') { msg('Con la notación «n y a» agrega la medición desde «Más opciones».', 'err'); return; }
+    if (!nx) { msg('Se llegó al final de la secuencia de distancias; agrega más desde «Más opciones».', 'err'); return; }
+    rows.push(c.m === 'W' ? { d1: nx, lect: null } : { d1: nx, d2: last.d2, lect: null });
+  }
+  invalidate(); render();
+  const inp = $('tabla').querySelector(`input.lect[data-i="${rows.length - 1}"]`); if (inp) inp.focus();
 });
 // Estado del sondeo, que se actualiza con cada lectura ingresada:
 // avance, ala alcanzada y si la curva ya se aplanó (IEEE 81-2025, 7.4.5).
 // Criterio explícito de "aplanada": las 3 lecturas de mayor distancia difieren entre sí en 10 % o menos.
 const PLANO_PCT = 10;
+function masBtn() {
+  const c = cfg(), b = $('b-mas'); b.hidden = !rows.length;
+  if (!rows.length) return;
+  const nx = planCola[0], seq = c.m === 'W' ? W_SEQ : S_SEQ;
+  const v = nx ? nx.d1 : seq.find(x => x > rows[rows.length - 1].d1 * 1.0001);
+  b.textContent = v ? `+ Agregar medición N° ${rows.length + 1} (${c.m === 'W' ? 'a' : cols(c)[0].split(' ')[0]} = ${fmt(v)} m)` + (planCola.length ? ` · quedan ${planCola.length} del plan` : '') : '+ Agregar medición';
+}
 function estadoSondeo() {
   const c = cfg(), el = $('estado');
   const done = [];
   rows.forEach(r => { if (!hasLect(r)) return; try { const g = geom(r, c); done.push({ x: g.x, ala: c.m === 'W' ? 1.5 * r.d1 : g.x, rho: rhoA(r, g, c) }); } catch {} });
+  masBtn();
   if (!rows.length || !done.length) { el.hidden = true; return; }
   el.hidden = false;
   done.sort((p, q) => p.x - q.x);
@@ -231,8 +262,8 @@ function estadoSondeo() {
     plano = var3 <= PLANO_PCT ? ` La curva se aplanó: las 3 últimas lecturas difieren ${fmt(var3, 2)} % (criterio ≤ ${PLANO_PCT} %, IEEE 81-2025, 7.4.5).`
       : ` La curva aún no se aplana (las 3 últimas lecturas difieren ${fmt(var3, 2)} %): conviene seguir abriendo (7.4.5).`;
   }
-  const pend = rows.some(r => !hasLect(r));
-  el.textContent = `${done.length} de ${rows.length} lecturas anotadas. ` + (pend ? `Ala alcanzada: ${fmt(ala)} m (el RIC N°06 pide llegar a 100 m).` : `${ricTxt(ala).replace('Ala máxima', 'Ala alcanzada')}.`) + plano;
+  const pend = rows.some(r => !hasLect(r)) || planCola.length > 0;
+  el.textContent = `${done.length} de ${rows.length + planCola.length} lecturas anotadas. ` + (pend ? `Ala alcanzada: ${fmt(ala)} m (el RIC N°06 pide llegar a 100 m).` : `${ricTxt(ala).replace('Ala máxima', 'Ala alcanzada')}.`) + plano;
 }
 
 // ---------- Esquema de la medición en terreno ----------
@@ -310,7 +341,7 @@ catReady.then(drawPatron);
 }
 $('b-act1').addEventListener('click', () => loadAct(1));
 $('b-act2').addEventListener('click', () => loadAct(2));
-$('b-borrar').addEventListener('click', () => { rows = []; fits = null; om = null; turns = null; $('modelos').innerHTML = ''; $('om').innerHTML = ''; msg(''); $('veredicto').textContent = IDLE; render(); drawPatron(); });
+$('b-borrar').addEventListener('click', () => { rows = []; planCola = []; fits = null; om = null; turns = null; $('modelos').innerHTML = ''; $('om').innerHTML = ''; msg(''); $('veredicto').textContent = IDLE; render(); drawPatron(); });
 
 // ---------- Ajuste en Web Workers (uno por número de capas) para no congelar la página ----------
 const workerURL = URL.createObjectURL(new Blob([$('core').textContent + `
@@ -645,14 +676,18 @@ function byCalc() {
   const deepest = R.rows.length > 1 ? R.rows[R.rows.length - 2].h : 0;
   $('by-resumen').textContent = `Suelo de ${rho.length} capa${rho.length > 1 ? 's' : ''}, S = ${f(S)} m², he = ${f(he)} m${barras ? ` (t = ${f(t)} + L = ${f(L)})` : ' (t)'}.` + (rho.length > 1 && he > deepest ? ' Los electrodos llegan más abajo que la última interfaz.' : '');
   const terms = R.rows.map(r => `(${f(r.F)} − ${f(r.i === 1 ? 0 : R.rows[r.i - 2].F)}) / ${f(r.rho)}`).join(' + ');
-  $('by-pasos').innerHTML = [
-    `<b>(a)</b> r = √(S/π) = √(${f(S)}/π) = <code>${f(R.r)} m</code>`,
-    `<b>(b)</b> r0 = √(r² − he²) = √(${f(R.r)}² − ${f(he)}²) = <code>${f(R.r0)} m</code>`,
-    `<b>(c)</b> q = √(2·r·(r + he)) = √(2 · ${f(R.r)} · (${f(R.r)} + ${f(he)})) = <code>${f(R.q)} m</code>`,
-    `<b>(d)</b> ${R.rows.map(r => `v${r.i} (h${r.i} = ${r.h === Infinity ? '∞' : f(r.h) + ' m'}) = <code>${f(r.v)}</code>`).join(' · ')}`,
-    `<b>(e)</b> F0 = 0 · ${R.rows.map(r => `F${r.i} = √(1 − (v${r.i}/r0)²) = <code>${f(r.F)}</code>`).join(' · ')}`,
-    `<b>(f)</b> ρeq = F${R.rows.length} / Σ (Fi − Fi−1)/ρi = ${f(R.Fn)} / [${terms}] = ${f(R.Fn)} / ${f(R.den, 5)} = <code>${f(R.rhoEq)} Ω·m</code>`,
-  ].map(x => `<li>${x}</li>`).join('');
+  const tTerms = R.rows.map(r => `\\dfrac{${kd(r.F)}-${kd(r.i === 1 ? 0 : R.rows[r.i - 2].F)}}{${kd(r.rho)}}`).join('+');
+  const n = R.rows.length, U = '\\ \\text{m}';
+  const steps = [
+    [`r=\\sqrt{\\dfrac{S}{\\pi}}=\\sqrt{\\dfrac{${kd(S)}}{\\pi}}=\\mathbf{${kd(R.r)}}${U}`, `r = √(S/π) = √(${f(S)}/π) = ${f(R.r)} m`],
+    [`r_0=\\sqrt{r^2-h_e^2}=\\sqrt{${kd(R.r)}^2-${kd(he)}^2}=\\mathbf{${kd(R.r0)}}${U}`, `r0 = √(r² − he²) = ${f(R.r0)} m`],
+    [`q=\\sqrt{2\\,r\\,(r+h_e)}=\\sqrt{2\\cdot ${kd(R.r)}\\,(${kd(R.r)}+${kd(he)})}=\\mathbf{${kd(R.q)}}${U}`, `q = √(2·r·(r + he)) = ${f(R.q)} m`],
+    [`v_i=\\sqrt{\\tfrac12\\left[q^2+h_i^2+r_0^2-\\sqrt{(q^2+h_i^2+r_0^2)^2-4q^2r_0^2}\\right]}`, 'vi = √(½[q² + hi² + r0² − √((q² + hi² + r0²)² − 4q²r0²)])'],
+    [R.rows.map(r => `v_{${r.i}}\\,(h_{${r.i}}=${r.h === Infinity ? '\\infty' : kd(r.h)})=\\mathbf{${kd(r.v)}}`).join('\\qquad '), R.rows.map(r => `v${r.i} = ${f(r.v)}`).join(' · ')],
+    [`F_i=\\sqrt{1-\\left(\\dfrac{v_i}{r_0}\\right)^2}\\qquad F_0=0\\qquad ` + R.rows.map(r => `F_{${r.i}}=\\mathbf{${kd(r.F)}}`).join('\\quad '), 'F0 = 0 · ' + R.rows.map(r => `F${r.i} = ${f(r.F)}`).join(' · ')],
+    [`\\rho_{eq}=\\dfrac{F_{${n}}}{\\sum_{i=1}^{${n}}\\dfrac{F_i-F_{i-1}}{\\rho_i}}=\\dfrac{${kd(R.Fn)}}{${tTerms}}=\\mathbf{${kd(R.rhoEq)}}\\ \\Omega\\cdot\\text{m}`, `ρeq = ${f(R.Fn)} / [${terms}] = ${f(R.rhoEq)} Ω·m`],
+  ];
+  $('by-pasos').innerHTML = steps.map(([t, p]) => `<li><div class="fx">${tex(t, p, true)}</div></li>`).join('');
   return { R, S, t, L, he, rho, E };
 }
 $('by-capas').addEventListener('input', e => { const el = e.target; if (!el.dataset.k) return; byRows[+el.dataset.i][el.dataset.k] = el.value; byCalcSoon(); });

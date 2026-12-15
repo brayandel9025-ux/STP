@@ -7,8 +7,9 @@
 <meta name="claude:search" content="Herramienta de ingeniería eléctrica para interpretar mediciones de resistividad del suelo con los métodos de Wenner y Schlumberger. Se ingresan las lecturas en ohm u ohm·metro y la página ajusta automáticamente un modelo de suelo de dos, tres o cuatro capas y lo compara con curvas patrón tipo Orellana-Mooney. Tabla de mediciones, gráfico log-log y resultados en un panel sobrio gris piedra con acentos ladrillo.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#221f1c);--ink:light-dark(#151311,#ece8e2);--mute:light-dark(#5e5850,#a59d93);--line:light-dark(#cfcac2,#3a3530);--acc:light-dark(#c8371e,#ff6a4d);--acc2:light-dark(#1f4e79,#7fb2e5);--ok:light-dark(#2d6a3e,#7fcf93)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111111);--panel:light-dark(#fff,#1b1b1b);--ink:light-dark(#111111,#f2f2f2);--mute:light-dark(#555555,#a8a8a8);--line:light-dark(#d4d4d4,#3a3a3a);--acc:light-dark(#d0102a,#ff4d5e);--acc2:light-dark(#1f4e79,#7fb2e5);--ok:light-dark(#2d6a3e,#7fcf93)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -64,18 +65,26 @@ textarea{width:100%;min-height:120px;font:15px/1.4 ui-monospace,Consolas,monospa
 #tabla-wrap{container-type:inline-size}
 #tabla{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
 #tabla th,#tabla td{border:1px solid var(--line);padding:4px 6px;text-align:right;white-space:nowrap}
-#tabla th{background:light-dark(#f1efeb,#2a2622);color:var(--ink);font-size:12px;font-weight:700;text-align:center;white-space:normal}
+#tabla th{background:light-dark(#111,#000);color:#fff;border-color:light-dark(#111,#000);font-size:12px;font-weight:700;text-align:center;white-space:normal;padding:7px 6px}
 #tabla td.c-num{text-align:center}
-#tabla tr.pend td{background:light-dark(#fff8e1,#2e2816)}
+#tabla tr:nth-child(even) td{background:light-dark(#fafafa,#202020)}
+#tabla td.c-num{font-weight:700;color:var(--acc)}
 #tabla td.c-lec{padding:2px;width:7.5em}
-#tabla input.lect{width:100%;min-width:4.5em;min-height:36px;padding:2px 6px;border:1px solid transparent;border-radius:0;background:light-dark(#fffbe8,#3a321c);text-align:right;font-size:16px}
-#tabla input.lect:focus{border-color:var(--acc2)}
+#tabla input.lect{width:100%;min-width:4.5em;min-height:36px;padding:2px 6px;border:1px solid light-dark(#e3a1aa,#6b2a33);border-radius:3px;background:#fff;color:#111;text-align:right;font-size:16px;font-weight:700}
+#tabla input.lect::placeholder{color:#b9b9b9;font-weight:400}
+#tabla input.lect:focus{border-color:var(--acc);outline:2px solid var(--acc);outline-offset:-1px}
+#tabla td.del button:hover{color:var(--acc)}
+.fx{overflow-x:auto;overflow-y:hidden;padding:2px 0;color:var(--ink)}
+.fx .katex-display{margin:6px 0}
+#formula{display:flex;flex-direction:column;gap:2px}
 #tabla td.del{padding:2px;text-align:center}
 #tabla td.del button{min-height:32px;min-width:32px;padding:0;border:0;background:none;color:var(--mute)}
 #tabla .c-ubic,#tabla .c-res{display:none}
 @container (min-width: 560px){#tabla .c-res{display:table-cell}}
 @container (min-width: 720px){#tabla .c-ubic{display:table-cell;white-space:normal;font-size:12px;color:var(--mute);text-align:left}}
 @container (max-width: 380px){#tabla th,#tabla td{padding:3px 3px;font-size:13px}#tabla input.lect{min-width:3.8em}}
+.mas{width:100%;margin-top:6px;border:1px dashed var(--acc);color:var(--acc);background:var(--panel);font-weight:700}
+.mas:hover{background:light-dark(#fff1f2,#2a1215)}
 .paso{display:flex;align-items:center;gap:10px;font-size:17px;margin:18px 0 10px}.paso span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;font-size:15px}
 </style>
 <main class="wrap grid">
@@ -102,14 +111,15 @@ textarea{width:100%;min-height:120px;font:15px/1.4 ui-monospace,Consolas,monospa
     <figure style="margin:0 0 8px">
       <svg id="esquema" viewBox="0 0 660 262" role="img" aria-label="Esquema de la medición en terreno" style="width:100%;height:auto;display:block"></svg>
       <figcaption class="small" id="esquema-nota"></figcaption>
-      <p class="small" id="formula" style="margin:4px 0 0"></p>
+      <div id="formula" style="margin:4px 0 0"></div>
     </figure>
   </details>
   <div id="tabla-wrap"><table id="tabla"><thead></thead><tbody></tbody></table></div>
+  <button type="button" id="b-mas" class="mas" hidden>+ Agregar medición</button>
   <p class="small" id="leyenda-tabla" hidden style="margin:4px 0 0"><span style="color:var(--acc)">*</span> lectura de empalme (se repite al cambiar MN).</p>
   <p class="small" id="estado" hidden style="font-weight:500"></p>
   <p class="small" id="aviso-n" style="color:var(--acc)" hidden></p>
-  <p class="small" id="vacio">Carga las distancias del paso 2 y anota R en la columna amarilla.</p>
+  <p class="small" id="vacio">Carga las distancias del paso 2 y anota R en la columna de lecturas.</p>
   <div class="actions">
     <button class="pri" type="button" id="b-ajustar">Buscar curva de Orellana-Mooney</button>
     <button type="button" id="b-borrar">Borrar todo</button>
@@ -264,6 +274,7 @@ footer{padding:20px 0 40px;font-size:13px;color:var(--mute)}
 </style>
 <footer class="wrap">Próximas partes: 3 · Diseño de la malla y resistencia (IEEE 80) · 4 · Tensiones de paso y contacto, y verificación RIC N°06.</footer>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script id="core">
 /*CORE*/
 </script>
