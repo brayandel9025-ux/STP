@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111111);--panel:light-dark(#fff,#1b1b1b);--ink:light-dark(#111111,#f2f2f2);--mute:light-dark(#555555,#a8a8a8);--line:light-dark(#d4d4d4,#3a3a3a);--acc:light-dark(#d0102a,#ff4d5e);--acc2:light-dark(#1f4e79,#7fb2e5);--ok:light-dark(#2d6a3e,#7fcf93)}
+:root{color-scheme:light dark;--bg:#111111;--panel:light-dark(#fff,#1b1b1b);--ink:light-dark(#111111,#f2f2f2);--mute:light-dark(#555555,#a8a8a8);--line:light-dark(#d4d4d4,#3a3a3a);--acc:light-dark(#d0102a,#ff4d5e);--acc2:light-dark(#1f4e79,#7fb2e5);--ok:light-dark(#2d6a3e,#7fcf93)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -31,7 +31,7 @@ th{font-size:13px;color:var(--mute);font-weight:500}
 <body>
 
 <style>
-header{background:var(--ink);color:var(--bg);padding:26px 0 22px}
+header{background:#000;color:#fff;border-bottom:1px solid #2a2a2a;padding:26px 0 22px}
 header h1{font-size:clamp(30px,4.4vw,48px);margin:0}
 header p{margin:.5em 0 0;max-width:70ch;color:light-dark(#cfcac2,#3a3530)}
 header .tag{display:inline-block;background:var(--acc);color:#fff;font-size:13px;padding:2px 8px;border-radius:4px;margin-bottom:10px}
@@ -195,7 +195,8 @@ textarea{width:100%;min-height:120px;font:15px/1.4 ui-monospace,Consolas,monospa
 </main>
 
 <style>
-.band{background:var(--panel);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:24px 0;margin-top:8px}
+.band{background:transparent;padding:8px 0}
+.band .cols{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
 .band .cols{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:24px}
 @media(max-width:900px){.band .cols{grid-template-columns:minmax(0,1fr)}}
 .band h2{font-size:clamp(22px,2.6vw,30px)}
@@ -227,7 +228,7 @@ textarea{width:100%;min-height:120px;font:15px/1.4 ui-monospace,Consolas,monospa
 .p2{padding:28px 0}
 .p2 .cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px}
 @media(max-width:900px){.p2 .cols{grid-template-columns:minmax(0,1fr)}}
-.p2 h2{font-size:clamp(24px,3vw,34px)}
+.p2 h2{font-size:clamp(24px,3vw,34px);color:#fff}
 .p2 table input{width:100%;min-height:40px;text-align:right}
 .p2 .eq{font-size:30px;font-weight:700;color:var(--acc);margin:4px 0 2px}
 .steps li{margin:0 0 10px}
@@ -270,7 +271,7 @@ textarea{width:100%;min-height:120px;font:15px/1.4 ui-monospace,Consolas,monospa
 </section>
 
 <style>
-footer{padding:20px 0 40px;font-size:13px;color:var(--mute)}
+footer{padding:20px 0 40px;font-size:13px;color:#b5b5b5}
 </style>
 <footer class="wrap">Próximas partes: 3 · Diseño de la malla y resistencia (IEEE 80) · 4 · Tensiones de paso y contacto, y verificación RIC N°06.</footer>
 

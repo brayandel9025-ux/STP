@@ -334,10 +334,7 @@ function loadAct(which) {
   else { $('metodo').value = 'S'; $('notacion').value = 'LA'; rows = ACT2.map(([L, R]) => ({ d1: L, d2: 1, lect: R })); }
   lastCfg = cfgKey(); fits = null; om = null; turns = null; $('modelos').innerHTML = ''; $('om').innerHTML = ''; $('veredicto').textContent = IDLE;
   msg(`Datos de la Actividad N°${which} de los apuntes (${which === 1 ? 'Wenner' : 'Schlumberger, a = 1 m'}).`, 'info');
-  $('b-ajustar').disabled = !CAT;
-$('fino').hidden = true;
-ui(); drawPatron(); planSafe();
-catReady.then(drawPatron);
+  ui(); drawPatron(); planSafe();
 }
 $('b-act1').addEventListener('click', () => loadAct(1));
 $('b-act2').addEventListener('click', () => loadAct(2));
@@ -638,7 +635,9 @@ const ro = new ResizeObserver(() => { drawMain(); drawPatron(); });
 ro.observe($('g1')); ro.observe($('g2'));
 $('b-ajustar').disabled = !CAT;
 $('fino').hidden = true;
-ui(); drawPatron();
+$('b-ajustar').disabled = !CAT;
+$('fino').hidden = true;
+ui(); drawPatron(); planSafe();
 catReady.then(drawPatron);
 
 // ---------- Parte 2: resistividad equivalente de Burgsdorf-Yakobs ----------
