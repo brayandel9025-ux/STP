@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resistividad del suelo</title>
+<meta name="claude:search" content="Herramienta de ingeniería eléctrica para interpretar mediciones de resistividad del suelo con los métodos de Wenner y Schlumberger. Se ingresan las lecturas en ohm u ohm·metro y la página ajusta automáticamente un modelo de suelo de dos, tres o cuatro capas y lo compara con curvas patrón tipo Orellana-Mooney. Tabla de mediciones, gráfico log-log y resultados en un panel sobrio gris piedra con acentos ladrillo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#221f1c);--ink:light-dark(#151311,#ece8e2);--mute:light-dark(#5e5850,#a59d93);--line:light-dark(#cfcac2,#3a3530);--acc:light-dark(#c8371e,#ff6a4d);--acc2:light-dark(#1f4e79,#7fb2e5);--ok:light-dark(#2d6a3e,#7fcf93)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;margin:0 0 .4em;font-weight:700}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--ink);background:var(--panel);cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+select,input{min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:13px;color:var(--mute);font-weight:500}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--ink);color:var(--bg);padding:26px 0 22px}
+header h1{font-size:clamp(30px,4.4vw,48px);margin:0}
+header p{margin:.5em 0 0;max-width:70ch;color:light-dark(#cfcac2,#3a3530)}
+header .tag{display:inline-block;background:var(--acc);color:#fff;font-size:13px;padding:2px 8px;border-radius:4px;margin-bottom:10px}
+</style>
+<header><div class="wrap">
+  <span class="tag">Partes 1 y 2 de 4 · Suelo</span>
+  <h1>Resistividad del suelo: Wenner y Schlumberger</h1>
+  <p>Elige el método, carga las distancias, anota las lecturas y el programa encuentra la curva de Orellana-Mooney más cercana.</p>
+</div></header>
+
+<style>
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px;margin:18px auto}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+.card h2{font-size:21px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:12px}
+.row label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:4px;flex:1 1 140px}
+.add{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;align-items:end;padding:12px;background:light-dark(#f4f2ee,#2a2622);border-radius:8px;margin:10px 0}
+.add label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:4px}
+.add input{width:100%}
+.msg{margin:10px 0 0;padding:10px 12px;border-radius:6px;display:none}
+.msg.err{display:block;background:light-dark(#fbe3dd,#3d1d16);color:light-dark(#7a1c0b,#ffb4a3)}
+.msg.info{display:block;background:light-dark(#e6eef6,#1b2836)}
+td.del button{min-height:36px;padding:0 10px;border-color:var(--line)}
+.small{font-size:13px;color:var(--mute)}
+details{margin-top:12px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:500}
+textarea{width:100%;min-height:120px;font:15px/1.4 ui-monospace,Consolas,monospace;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.paso{display:flex;align-items:center;gap:10px;font-size:17px;margin:18px 0 10px}.paso span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;font-size:15px}
+</style>
+<main class="wrap grid">
+<section class="card" aria-labelledby="t-datos">
+  <h2 id="t-datos">Mediciones de terreno</h2>
+  <h3 class="paso"><span>1</span>Método</h3>
+  <div class="row">
+    <label>Método
+      <select id="metodo"><option value="W">Wenner</option><option value="S">Schlumberger</option></select></label>
+    <label>Lectura del instrumento en
+      <select id="unidad"><option value="OHM">Ω (resistencia R)</option><option value="OHMM">Ω·m (resistividad)</option></select></label>
+  </div>
+
+  <h3 class="paso"><span>2</span>Distancias a medir</h3>
+  <div class="row">
+    <label id="plan-lMN">MN
+      <select id="plan-MN"><option value="F1">1 m fijo (convención del curso)</option><option value="1">1 m y aumentando (IEEE)</option></select></label>
+  </div>
+  <p class="small" id="plan-info"></p>
+  <button type="button" id="plan-cargar">Cargar distancias en la tabla</button>
+
+  <h3 class="paso"><span>3</span>Anota cada lectura</h3>
+  <details id="det-esquema" open><summary>Esquema de las picas</summary>
+    <figure style="margin:0 0 8px">
+      <svg id="esquema" viewBox="0 0 660 262" role="img" aria-label="Esquema de la medición en terreno" style="width:100%;height:auto;display:block"></svg>
+      <figcaption class="small" id="esquema-nota"></figcaption>
+      <p class="small" id="formula" style="margin:4px 0 0"></p>
+    </figure>
+  </details>
+  <div class="scroll"><table id="tabla"><thead></thead><tbody></tbody></table></div>
+  <p class="small" id="estado" hidden style="font-weight:500"></p>
+  <p class="small" id="aviso-n" style="color:var(--acc)" hidden></p>
+  <p class="small" id="vacio">Carga las distancias del paso 2 y anota R en la columna amarilla.</p>
+  <div class="actions">
+    <button class="pri" type="button" id="b-ajustar">Buscar curva de Orellana-Mooney</button>
+    <button type="button" id="b-borrar">Borrar todo</button>
+  </div>
+  <div class="msg" id="msg" role="status"></div>
+
+  <details id="mas"><summary>Más opciones</summary>
+    <div class="row">
+      <label id="l-notacion" hidden>Distancias Schlumberger como
+        <select id="notacion"><option value="LA">L y a (L: centro a corriente; a = MN)</option><option value="NA">n y a</option><option value="LL">AB/2 y MN/2</option></select></label>
+      <label id="l-b">Profundidad de las picas b (m)
+        <input id="prof" type="number" step="any" min="0" value="0" inputmode="decimal"></label>
+      <label>Curvas patrón
+        <select id="tabla-om"><option value="AUTO">Calculadas para el arreglo usado</option><option value="S">Schlumberger (como las láminas impresas)</option></select></label>
+    </div>
+    <p class="small" style="margin:0">Agregar una medición a mano:</p>
+    <form class="add" id="f-add" autocomplete="off">
+      <label id="la1"><span id="lab1">a (m)</span><input id="in1" type="text" inputmode="decimal" required></label>
+      <label id="la2" hidden><span id="lab2">a (m)</span><input id="in2" type="text" inputmode="decimal"></label>
+      <label><span id="lab3">Lectura R (Ω)</span><input id="in3" type="text" inputmode="decimal" required></label>
+      <button type="submit">Agregar</button>
+    </form>
+    <p class="small" id="pegar-ayuda" style="margin:0"></p>
+    <textarea id="pegar" spellcheck="false" placeholder="Pegar aquí desde Excel"></textarea>
+    <div class="actions">
+      <button type="button" id="b-pegar">Agregar filas pegadas</button>
+      <label class="small" style="display:flex;align-items:center;gap:8px">Archivo CSV/TXT <input type="file" id="archivo" accept=".csv,.txt,text/plain"></label>
+    </div>
+    <p class="small" style="margin:12px 0 0">Ejemplos de los apuntes con lecturas:</p>
+    <div class="actions" style="margin-top:6px">
+      <button type="button" id="b-act1">Actividad N°1 (Wenner)</button>
+      <button type="button" id="b-act2">Actividad N°2 (Schlumberger)</button>
+    </div>
+    <details><summary>Recomendaciones de terreno (IEEE 81-2025 y RIC N°06)</summary>
+      <ul class="small" style="padding-left:1.2em">
+        <li>Ala de medición de hasta 100 m; 50 m si no hay terreno; 30 m solo excepcionalmente (RIC N°06, Anexo 6.6).</li>
+        <li>Apertura total de unas 3 veces la diagonal de la malla (7.4.4; se verifica en la Parte 3, al diseñar la malla), y seguir abriendo si la curva no se aplana (7.4.5).</li>
+        <li>Al menos dos traversas en direcciones distintas (7.4.3), lejos de cercas, tuberías y líneas (7.4.7).</li>
+        <li>Wenner: picas enterradas como máximo 0,1·a (7.3.2). Schlumberger: AB/MN &gt; 5 y c/d &lt; 30 (7.3.3).</li>
+        <li>Graficar en terreno a medida que se mide (7.5.3) y, ante dudas, hacer la prueba de reciprocidad (7.5.5).</li>
+      </ul>
+    </details>
+  </details>
+</section>
+
+<style>
+#om table{margin:6px 0 14px}#om td,#om th{text-align:left}#om td.n,#om th.n{text-align:right}
+#om tbody tr.alt{cursor:pointer}#om tbody tr.alt:hover{background:light-dark(#f4f2ee,#2a2622)}#om tr[aria-selected=true]{background:light-dark(#fbe3dd,#3d1d16)}
+.lam{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:4px 18px;margin:8px 0 14px;font-variant-numeric:tabular-nums}
+.lam div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0}.lam b{font-weight:700}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px;margin-bottom:12px}
+.mod{border:2px solid var(--line);border-radius:10px;padding:14px;cursor:pointer;background:var(--panel)}
+.mod[aria-pressed=true]{border-color:var(--acc)}
+.mod h3{font-size:17px;display:flex;justify-content:space-between;gap:8px}
+.mod dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:8px 0 0}
+.mod dt{color:var(--mute);font-size:14px}.mod dd{margin:0;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.big{font-size:30px;font-weight:700;line-height:1}
+.chart{width:100%;height:380px;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
+.verdict{border-left:4px solid var(--acc);padding:4px 0 4px 12px;margin:0 0 14px}
+</style>
+<section class="card" aria-labelledby="t-res">
+  <h2 id="t-res">Resultado</h2>
+  <p class="verdict" id="veredicto">Agrega al menos 4 mediciones y presiona «Buscar curva de Orellana-Mooney».</p>
+  <div id="om"></div>
+  <details id="fino"><summary>Ajuste fino sin restringir a las láminas (opcional)</summary>
+  <p class="small">Busca ρ y E libremente, sin limitarse a las razones de las láminas. Sirve para comparar.</p>
+  <div class="res" id="modelos"></div></details>
+  <svg class="chart" id="g1" role="img" aria-label="Gráfico log-log de resistividad aparente versus distancia"></svg>
+  <div class="legend"><span><i style="background:var(--ink);height:8px;width:8px;border-radius:50%"></i>Mediciones</span><span><i style="background:transparent;border:2px solid var(--acc2);height:12px;width:12px;border-radius:50%"></i>Cambio de sentido</span><span><i style="background:var(--acc)"></i>Curva de Orellana-Mooney elegida</span><span><i style="background:var(--acc2)"></i>Ajuste fino</span></div>
+</section>
+</main>
+
+<style>
+.band{background:var(--panel);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:24px 0;margin-top:8px}
+.band .cols{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:24px}
+@media(max-width:900px){.band .cols{grid-template-columns:minmax(0,1fr)}}
+.band h2{font-size:clamp(22px,2.6vw,30px)}
+.band ol{padding-left:1.2em}.band li{margin-bottom:.4em}
+</style>
+<section class="band" aria-labelledby="t-patron"><div class="wrap cols">
+  <div>
+    <h2 id="t-patron">Homologación con la hoja patrón</h2>
+    <p id="hoja-titulo" style="font-weight:700;margin:0 0 6px"></p>
+    <svg class="chart" id="g2" role="img" aria-label="Familia de curvas patrón de dos capas con las mediciones normalizadas"></svg>
+    <p class="small" id="patron-nota">Ejes normalizados: ρa/ρ1 versus distancia/h1, en escala log-log. Cada curva gris corresponde a una relación ρ2/ρ1.</p>
+  </div>
+  <div>
+    <details><summary>Cómo lo hace el programa</summary>
+    <ol>
+      <li>Convierte cada lectura en resistividad aparente: Wenner ρ = 2π·a·R (IEEE 81-2025, ec. 1, o ec. 2 si las varillas van a más de 0,1·a); Schlumberger n = (2L − a)/(2a) y ρ = π·R·a·n·(n+1), que es la ec. 3 de IEEE 81-2025.</li>
+      <li>Cuenta los cambios de sentido de la curva de terreno (máximos y mínimos): cantidad de capas = cambios de sentido + 2. Para no contar el ruido usa la media móvil de 3 puntos e ignora variaciones menores al 5 %.</li>
+      <li>Calcula la curva teórica de un suelo estratificado con la transformada de Hankel del potencial (recurrencia de Pekeris), la misma teoría con que se construyeron las curvas de Orellana-Mooney.</li>
+      <li>Recorre las 1.526 curvas del set de Orellana y Mooney (2, 3 y 4 capas, 66 láminas). Cada curva se desliza sobre la de terreno, igual que el papel transparente, y se busca la posición de la cruz de campo (ρaux, Eaux) con el menor error medio cuadrático porcentual.</li>
+      <li>Entre las curvas con la cantidad de capas sugerida elige la más cercana y calcula ρi = razón × ρaux, E1 = Eaux, E2 = n × Eaux.</li>
+      <li>Como control, el «ajuste fino» busca ρ y E sin limitarse a las láminas (Levenberg-Marquardt).</li>
+    </ol></details>
+    <div class="actions"><button type="button" id="b-copiar">Copiar resultados</button></div>
+  </div>
+</div></section>
+
+
+<style>
+.p2{padding:28px 0}
+.p2 .cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px}
+@media(max-width:900px){.p2 .cols{grid-template-columns:minmax(0,1fr)}}
+.p2 h2{font-size:clamp(24px,3vw,34px)}
+.p2 table input{width:100%;min-height:40px;text-align:right}
+.p2 .eq{font-size:30px;font-weight:700;color:var(--acc);margin:4px 0 2px}
+.steps li{margin:0 0 10px}
+.steps code{font-family:inherit;background:light-dark(#f4f2ee,#2a2622);padding:1px 6px;border-radius:4px}
+</style>
+<section class="p2 wrap" aria-labelledby="t-p2">
+  <span class="tag" style="background:var(--acc);color:#fff;font-size:13px;padding:2px 8px;border-radius:4px">Parte 2 de 4</span>
+  <h2 id="t-p2" style="margin-top:8px">Resistividad equivalente (Burgsdorf-Yakobs)</h2>
+  <div class="cols">
+    <div class="card">
+      <h3>Capas del terreno</h3>
+      <div class="actions" style="margin-top:0"><button type="button" class="pri" id="by-traer">Traer capas de la Parte 1</button><button type="button" id="by-mas">+ capa</button><button type="button" id="by-menos">− capa</button></div>
+      <div class="scroll"><table id="by-capas"><thead><tr><th>Capa</th><th>ρ (Ω·m)</th><th>E (m)</th><th>h (m)</th></tr></thead><tbody></tbody></table></div>
+      <p class="small" id="by-origen">Puedes traer el modelo elegido en la Parte 1 o escribir las capas a mano. La última capa es semi-infinita (E = ∞).</p>
+      <h3 style="margin-top:14px">Puesta a tierra</h3>
+      <div class="row">
+        <label>Superficie
+          <select id="by-forma"><option value="AB">Rectangular: largo × ancho</option><option value="S">Ingresar S directamente</option></select></label>
+        <label id="by-lA">Largo A (m)<input id="by-A" type="text" inputmode="decimal"></label>
+        <label id="by-lB">Ancho B (m)<input id="by-B" type="text" inputmode="decimal"></label>
+        <label id="by-lS" hidden>S (m²)<input id="by-S" type="text" inputmode="decimal"></label>
+      </div>
+      <div class="row">
+        <label>Profundidad de enterramiento t (m)<input id="by-t" type="text" inputmode="decimal"></label>
+        <label>Barras verticales
+          <select id="by-barras"><option value="no">Sin barras (he = t)</option><option value="si">Con barras (he = t + L)</option></select></label>
+        <label id="by-lL" hidden>Largo de barra L (m)<input id="by-L" type="text" inputmode="decimal"></label>
+      </div>
+      <div class="msg" id="by-msg" role="status"></div>
+    </div>
+    <div class="card" aria-live="polite">
+      <h3>Resultado</h3>
+      <div class="eq" id="by-eq">—</div>
+      <p class="small" id="by-resumen">Completa las capas y la geometría de la puesta a tierra.</p>
+      <ol class="steps" id="by-pasos"></ol>
+      <p class="small">Procedimiento de los apuntes «Resistividad equivalente del terreno». F0 = 0 (h0 = 0 da v0 = r0) y la última capa es semi-infinita (hn = ∞, vn = 0, Fn = 1). v se calcula con la forma algebraicamente equivalente ½·4q²r0²/(A + √(A² − 4q²r0²)), con A = q² + h² + r0², que evita errores de redondeo cuando h es grande.</p>
+      <div class="actions"><button type="button" id="by-copiar">Copiar desarrollo</button></div>
+    </div>
+  </div>
+</section>
+
+<style>
+footer{padding:20px 0 40px;font-size:13px;color:var(--mute)}
+</style>
+<footer class="wrap">Próximas partes: 3 · Diseño de la malla y resistencia (IEEE 80) · 4 · Tensiones de paso y contacto, y verificación RIC N°06.</footer>
+
+<script id="core">
+/*CORE*/
+</script>
+<script>
+/*BY*/
+</script>
+<script>
+/*APP*/
+</script>
+</body>
+</html>
